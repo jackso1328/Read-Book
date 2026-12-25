@@ -19,3 +19,27 @@ for ref in root.findall("opf:spine/opf:itemref", NS):
 
 print("manifest items:", len(files))
 print("spine items:", len(root.findall("opf:spine/opf:itemref", NS)))
+
+import posixpath
+
+XHTML = {"x": "http://www.w3.org/1999/xhtml"}
+
+# File names in the manifest are relative to the .opf file's folder
+chapter_path = posixpath.join(posixpath.dirname(opf_name), files["item4"])
+
+with zipfile.ZipFile("alice.epub") as book:
+    chapter = ET.fromstring(book.read(chapter_path))
+
+# The title is in the <h2> tag
+heading = chapter.find(".//x:h2", XHTML)
+title = " ".join("".join(heading.itertext()).split())
+
+# The story is in the <p> tags
+paragraphs = []
+for p in chapter.findall(".//x:p", XHTML):
+    text = " ".join("".join(p.itertext()).split())
+    paragraphs.append(text)
+
+print(title)
+print("paragraphs:", len(paragraphs))
+print(paragraphs[0])
