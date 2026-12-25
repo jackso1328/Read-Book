@@ -16,6 +16,8 @@ body = {
 
 response = requests.post(url, headers=headers, json=body, timeout=30)
 
-
-data = response.json()
-print(data["choices"][0]["message"]["content"])
+if response.status_code == 200:
+    data = response.json()
+    print(data["choices"][0]["message"]["content"])
+else:
+    print("Request failed:  ", response.status_code, response.text)
