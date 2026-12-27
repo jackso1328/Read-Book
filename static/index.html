@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="classic">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LearnReads — The Living Storybook</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%237a4629'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='20' fill='%23fffaf3' text-anchor='middle'%3EL%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Subtle organic paper grain & mood-responsive desk atmosphere -->
+  <div class="paper-grain" aria-hidden="true"></div>
+  <div class="desk-atmosphere" aria-hidden="true"></div>
+
+  <!-- Delicate reading progress ribbon along top edge -->
+  <div id="scroll-progress-bar" aria-hidden="true"></div>
+
+  <!-- Poetic book-opening transition veil -->
+  <div id="page-veil" class="page-veil hidden" aria-hidden="true">
+    <div class="page-veil-inner">
+      <div class="veil-emblem">✦</div>
+      <p id="page-veil-kicker" class="veil-kicker">Opening Book</p>
+      <p id="page-veil-title" class="veil-title">Chapter I</p>
+      <div class="veil-rule"></div>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING GLASS PILL HEADER ==================== -->
+  <header class="topbar-shell" id="topbar">
+    <div class="topbar-pill">
+      <div class="topbar-left">
+        <button id="btn-home" class="brand-btn" title="Return to Library" aria-label="Go to library">
+          <span class="brand-mark">L</span>
+          <span class="brand-name">LearnReads</span>
+        </button>
+        <div id="reader-breadcrumb" class="reader-breadcrumb hidden">
+          <span class="pill-sep" aria-hidden="true"></span>
+          <button id="btn-toc" class="pill-action" title="Chapters & Reading Progress">
+            <span class="act-icon" aria-hidden="true">☰</span>
+            <span id="current-chapter-label">Chapter</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="reader-controls" class="reader-controls hidden">
+          <span class="pill-sep" aria-hidden="true"></span>
+          <button id="btn-recap" class="pill-action" title="Spoiler-free recap of what you have read">
+            <span class="btn-text">Previously…</span>
+          </button>
+          <button id="btn-analyze" class="pill-action pill-primary" title="Illuminate characters, concepts, and story moments">
+            <span aria-hidden="true">✦</span>
+            <span class="btn-text">Illuminate</span>
+          </button>
+          <button id="btn-keepsakes-drawer" class="pill-action" title="Saved chapter keepsake scrapbook">
+            <span class="btn-text">Scrapbook</span>
+          </button>
+          <button id="btn-notes-toggle" class="pill-action" title="Open floating margin notes">
+            <span class="btn-text">Notes</span>
+          </button>
+          <span class="pill-sep" aria-hidden="true"></span>
+          <button id="btn-settings" class="pill-action pill-aa" title="Typography, mood atmosphere & language" aria-label="Reading settings">
+            Aa
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== LANDING / LIBRARY VIEW ==================== -->
+  <main id="library-view" class="library-view">
+    <section class="storybook-hero">
+      <!-- Left Editorial Column -->
+      <div class="hero-copy-col">
+        <div class="hero-badge hero-stagger s1">
+          <span class="badge-dot" aria-hidden="true"></span>
+          <span>The Living Storybook</span>
+        </div>
+
+        <h1 class="hero-title hero-stagger s2">
+          A quieter home for books that <em>stay with you.</em>
+        </h1>
+
+        <p class="hero-subtitle hero-stagger s3">
+          Open any EPUB inside a warm parchment folio where the room shifts gently with the chapter’s mood,
+          story sparks rise softly from the page, and spoiler-free keepsakes help you remember what you read.
+        </p>
+
+        <div id="upload-dropzone" class="upload-dropzone hero-stagger s4" role="button" tabindex="0" aria-label="Upload an EPUB file">
+          <input id="epub-file-input" type="file" accept=".epub,application/epub+zip" hidden />
+          <div class="upload-folio" aria-hidden="true">
+            <span class="folio-page back"></span>
+            <span class="folio-page front">📖</span>
+          </div>
+          <div class="upload-copy">
+            <strong>Bring an EPUB to your reading table</strong>
+            <span>Drop a <code>.epub</code> file here, or click to browse (max 25 MB)</span>
+          </div>
+          <span class="upload-cta" aria-hidden="true">Browse →</span>
+        </div>
+        <div id="upload-status" class="upload-status" aria-live="polite"></div>
+
+        <div class="hero-features hero-stagger s5">
+          <span><strong>Mood-lit pages</strong> that breathe with the story</span>
+          <span><strong>Scroll emoji sparks</strong> from key moments</span>
+          <span><strong>Zero spoilers</strong> &amp; Indic audio</span>
+        </div>
+      </div>
+
+      <!-- Right Live Storybook Preview Specimen -->
+      <div class="hero-specimen-col hero-stagger s3" aria-hidden="true">
+        <div class="specimen-stack">
+          <div class="specimen-sheet back-2"></div>
+          <div class="specimen-sheet back-1"></div>
+          <div class="specimen-sheet front-page">
+            <div class="specimen-running">
+              <span>Alice’s Adventures in Wonderland</span>
+              <span>I</span>
+            </div>
+            <p class="specimen-kicker">Chapter I · Whimsy</p>
+            <h3 class="specimen-heading">Down the Rabbit-Hole</h3>
+            <div class="specimen-rule"></div>
+            <p class="specimen-prose">
+              Suddenly a <span class="spec-hl cat-character" data-demo-emoji="🐇">White Rabbit with pink eyes<span class="demo-burst b1">🐇</span></span> ran close by her,
+              actually took a watch out of its <span class="spec-hl cat-term" data-demo-emoji="⌚">waistcoat-pocket<span class="demo-burst b2">⌚</span></span>, and looked at it,
+              and then hurried on…
+            </p>
+            <div class="specimen-footer">
+              <span class="specimen-mood-chip">
+                <i class="swatch"></i>
+                Curious &amp; Dreamy
+              </span>
+              <span class="specimen-folio-num">p. 1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reading Table / Library Shelf -->
+    <section class="library-shelf">
+      <div class="shelf-header">
+        <div>
+          <p class="eyebrow">Your Reading Table</p>
+          <h2>Library</h2>
+        </div>
+        <span id="sarvam-badge" class="status-badge">Checking AI companion…</span>
+      </div>
+      <div id="book-grid" class="book-grid">
+        <!-- Populated dynamically -->
+      </div>
+      <p id="empty-library" class="empty-library hidden">
+        Your reading table is quiet. Drop an EPUB above to open your first storybook.
+      </p>
+    </section>
+  </main>
+
+  <!-- ==================== READER VIEW (OPEN-BOOK FOLIO) ==================== -->
+  <main id="reader-view" class="reader-view hidden">
+    <!-- Subtle return recap banner -->
+    <div id="recap-banner" class="recap-banner hidden" role="status">
+      <div class="recap-banner-text">
+        <span class="banner-ornament" aria-hidden="true">❦</span>
+        <div>
+          <strong>Welcome back to the story.</strong>
+          <span>Pick up cleanly with a spoiler-free refresher of earlier chapters.</span>
+        </div>
+      </div>
+      <div class="recap-banner-actions">
+        <button id="btn-banner-recap" class="primary-btn small">Show recap</button>
+        <button id="btn-banner-dismiss" class="ghost-btn small" aria-label="Dismiss banner">Not now</button>
+      </div>
+    </div>
+
+    <!-- Tactile Elevated Parchment Book Folio -->
+    <div class="book-folio-wrap">
+      <div class="folio-edge edge-left" aria-hidden="true"></div>
+      <div class="folio-edge edge-right" aria-hidden="true"></div>
+
+      <article id="reading-article" class="book-folio">
+        <!-- Running Folio Header (like a printed literary edition) -->
+        <div class="running-header" aria-hidden="true">
+          <span id="running-book-title">LearnReads Edition</span>
+          <span id="running-chapter-num">I</span>
+        </div>
+
+        <!-- Editorial Chapter Opener -->
+        <header class="chapter-header">
+          <div class="chapter-flourish" aria-hidden="true">
+            <svg viewBox="0 0 180 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M8 10H70M110 10H172" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" opacity="0.55"/>
+              <path d="M90 3L94.5 10L90 17L85.5 10L90 3Z" stroke="currentColor" stroke-width="1" fill="currentColor" fill-opacity="0.18"/>
+              <circle cx="77" cy="10" r="1.6" fill="currentColor" opacity="0.65"/>
+              <circle cx="103" cy="10" r="1.6" fill="currentColor" opacity="0.65"/>
+            </svg>
+          </div>
+
+          <p id="chapter-kicker" class="chapter-kicker">Chapter 1</p>
+          <h1 id="chapter-title" class="chapter-title">Loading…</h1>
+
+          <!-- Meaningful Mood Atmosphere Ribbon -->
+          <div class="chapter-status-row">
+            <span id="mood-pill" class="mood-ribbon" title="Active mood atmosphere">
+              <span class="mood-swatch" aria-hidden="true"></span>
+              <span id="mood-label">Classic Parchment</span>
+            </span>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span id="chapter-reading-time" class="reading-time-meta"></span>
+          </div>
+
+          <!-- Refined Highlight Legend + Replay Sparks Control -->
+          <div id="highlight-legend" class="highlight-legend hidden">
+            <span class="legend-item"><i class="dot cat-character"></i>Character</span>
+            <span class="legend-item"><i class="dot cat-concept"></i>Concept</span>
+            <span class="legend-item"><i class="dot cat-term"></i>Term</span>
+            <span class="legend-item"><i class="dot cat-phrase"></i>Phrase</span>
+            <span class="legend-item"><i class="dot cat-vocabulary"></i>Vocabulary</span>
+            <button id="btn-replay-sparks" class="replay-sparks-btn" type="button" title="Replay emoji sparks for visible highlights">
+              ✨ Replay sparks
+            </button>
+          </div>
+        </header>
+
+        <!-- Original Unmodified Book Prose -->
+        <div id="chapter-content" class="chapter-content" aria-live="polite">
+          <!-- Paragraphs rendered safely via DOM text nodes -->
+        </div>
+
+        <!-- Pagination controls (Paged mode) -->
+        <div id="pagination-bar" class="pagination-bar hidden">
+          <button id="btn-page-prev" class="ghost-btn">← Previous page</button>
+          <span id="page-indicator" class="page-indicator">Page 1 of 1</span>
+          <button id="btn-page-next" class="ghost-btn">Next page →</button>
+        </div>
+
+        <!-- Chapter Keepsake Scrapbook Card -->
+        <section id="keepsake-section" class="keepsake-section hidden">
+          <div id="keepsake-card" class="keepsake-card">
+            <div class="keepsake-ribbon" aria-hidden="true"></div>
+            <div class="keepsake-stamp" aria-hidden="true">KEEPSAKE</div>
+            <div class="keepsake-card-top">
+              <div>
+                <p class="eyebrow">Pressed from this chapter</p>
+                <h3 id="keepsake-title">Chapter Title</h3>
+              </div>
+              <span id="keepsake-mood-badge" class="keepsake-mood-badge">Calm</span>
+            </div>
+
+            <div class="keepsake-divider" aria-hidden="true"><span>❦</span></div>
+
+            <div id="keepsake-summary" class="keepsake-summary"></div>
+            <div id="keepsake-quote" class="keepsake-quote hidden"></div>
+
+            <div class="keepsake-details">
+              <div id="keepsake-characters-wrap" class="keepsake-group hidden">
+                <h4>Characters met</h4>
+                <div id="keepsake-characters" class="chip-list"></div>
+              </div>
+              <div id="keepsake-events-wrap" class="keepsake-group hidden">
+                <h4>Moments to remember</h4>
+                <ul id="keepsake-events" class="keepsake-events"></ul>
+              </div>
+            </div>
+
+            <div class="keepsake-actions">
+              <button id="btn-save-keepsake" class="primary-btn small">Save to scrapbook</button>
+              <button id="btn-listen-keepsake" class="ghost-btn small">🔊 Listen</button>
+              <button id="btn-translate-keepsake" class="ghost-btn small">Translate</button>
+            </div>
+            <p id="keepsake-translation" class="keepsake-translation hidden"></p>
+            <p id="keepsake-notice" class="ai-notice hidden"></p>
+          </div>
+        </section>
+
+        <!-- End-of-chapter Folio Navigation -->
+        <nav class="chapter-nav" aria-label="Chapter navigation">
+          <button id="btn-prev-chapter" class="ghost-btn nav-btn">← Previous chapter</button>
+          <button id="btn-open-keepsake" class="ghost-btn nav-btn keepsake-trigger">✦ Unfold keepsake</button>
+          <button id="btn-next-chapter" class="primary-btn nav-btn">Next chapter →</button>
+        </nav>
+
+        <div class="folio-footer" aria-hidden="true">
+          <span>❦</span>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- ==================== SLIDE-OVER DRAWERS ==================== -->
+
+  <aside id="toc-drawer" class="drawer left hidden" aria-label="Table of contents and progress">
+    <div class="drawer-header">
+      <div>
+        <p class="eyebrow">Contents</p>
+        <h3 id="drawer-book-title">Book Title</h3>
+        <p id="drawer-book-author" class="muted">Author</p>
+      </div>
+      <button class="icon-btn drawer-close" data-close="toc-drawer" aria-label="Close drawer">✕</button>
+    </div>
+
+    <div class="progress-summary">
+      <div class="progress-stats">
+        <span id="progress-pct-text">0% read</span>
+        <span id="progress-chapters-text">0 / 0 chapters</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="drawer-tabs">
+      <button class="tab-btn active" data-toc-tab="chapters">Chapters</button>
+      <button class="tab-btn" data-toc-tab="history">History</button>
+    </div>
+
+    <ul id="chapter-list" class="chapter-list"></ul>
+    <ul id="history-list" class="history-list hidden"></ul>
+  </aside>
+
+  <aside id="keepsakes-drawer" class="drawer right hidden" aria-label="Saved keepsake scrapbook">
+    <div class="drawer-header">
+      <div>
+        <p class="eyebrow">Memory Bank</p>
+        <h3>Scrapbook</h3>
+        <p class="muted">Pages kept from your reading journey</p>
+      </div>
+      <button class="icon-btn drawer-close" data-close="keepsakes-drawer" aria-label="Close keepsakes">✕</button>
+    </div>
+    <div id="keepsakes-gallery" class="keepsakes-gallery"></div>
+  </aside>
+
+  <!-- Appearance, Mood & Language Popover -->
+  <div id="settings-popover" class="popover hidden" role="dialog" aria-label="Reading settings">
+    <div class="setting-row">
+      <label for="font-size-slider">Font size</label>
+      <input id="font-size-slider" type="range" min="16" max="26" value="19" />
+    </div>
+    <div class="setting-row">
+      <label>Reading layout</label>
+      <div class="segmented">
+        <button id="mode-scroll" class="seg-btn active" type="button">Scroll</button>
+        <button id="mode-paged" class="seg-btn" type="button">Paged</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label for="language-select">Translation language</label>
+      <select id="language-select"></select>
+    </div>
+    <div class="setting-row">
+      <label for="theme-select">Mood atmosphere</label>
+      <select id="theme-select">
+        <option value="auto">Auto (follows story mood)</option>
+        <option value="classic">Classic Parchment</option>
+        <option value="joyful">Joyful Sunlight</option>
+        <option value="whimsy">Whimsy Gold</option>
+        <option value="mystery">Mysterious Twilight</option>
+        <option value="reflective">Reflective Lavender</option>
+        <option value="melancholy">Rainy Mist</option>
+        <option value="romance">Warm Rose</option>
+        <option value="nature">Peaceful Sage</option>
+        <option value="adventure">Map-Room Amber</option>
+        <option value="tense">Restrained Dusk</option>
+      </select>
+    </div>
+    <div class="setting-row toggle-row">
+      <label for="toggle-highlights">Show story highlights</label>
+      <input id="toggle-highlights" type="checkbox" checked />
+    </div>
+    <div class="setting-row toggle-row">
+      <label for="toggle-emoji-sparks">Scroll emoji sparks</label>
+      <input id="toggle-emoji-sparks" type="checkbox" checked />
+    </div>
+  </div>
+
+  <!-- Highlight Explanation Tooltip -->
+  <div id="highlight-tooltip" class="highlight-tooltip hidden" role="dialog" aria-label="Highlight explanation">
+    <div class="tooltip-head">
+      <span id="tooltip-badge" class="tooltip-badge">concept</span>
+      <button id="tooltip-close" class="icon-btn tiny" aria-label="Close">✕</button>
+    </div>
+    <p id="tooltip-term" class="tooltip-term"></p>
+    <p id="tooltip-desc" class="tooltip-desc"></p>
+    <div class="tooltip-actions">
+      <button id="tooltip-translate" class="ghost-btn small">Translate</button>
+      <button id="tooltip-listen" class="ghost-btn small">🔊 Listen</button>
+      <button id="tooltip-note" class="ghost-btn small">+ Note</button>
+    </div>
+    <p id="tooltip-result" class="tooltip-result hidden"></p>
+  </div>
+
+  <!-- Text Selection Action Popover -->
+  <div id="selection-popover" class="selection-popover hidden" role="toolbar" aria-label="Selected text actions">
+    <button id="sel-translate" type="button">Translate</button>
+    <button id="sel-listen" type="button">🔊 Read</button>
+    <button id="sel-note" type="button">+ Note</button>
+  </div>
+
+  <!-- Spoiler-Free Recap Modal -->
+  <div id="recap-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Previously recap">
+    <div class="modal-card">
+      <div class="drawer-header">
+        <div>
+          <p class="eyebrow">Spoiler-Free Refresher</p>
+          <h3>Previously…</h3>
+        </div>
+        <button class="icon-btn drawer-close" data-close="recap-modal" aria-label="Close recap">✕</button>
+      </div>
+      <div class="keepsake-divider compact" aria-hidden="true"><span>❦</span></div>
+      <div id="recap-body" class="recap-body">
+        <p class="muted">Gathering only the chapters you have already read…</p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-listen-recap" class="ghost-btn small">🔊 Listen to recap</button>
+        <button id="btn-translate-recap" class="ghost-btn small">Translate</button>
+      </div>
+      <p id="recap-translation" class="keepsake-translation hidden"></p>
+    </div>
+  </div>
+
+  <!-- Floating Margin Notes -->
+  <aside id="notes-panel" class="notes-panel hidden" aria-label="Personal notes">
+    <div id="notes-drag-handle" class="notes-header">
+      <div class="notes-title-group">
+        <strong>Margin Notes</strong>
+        <span id="notes-count-pill" class="notes-count">0</span>
+      </div>
+      <button id="btn-notes-close" class="icon-btn tiny" aria-label="Close notes">✕</button>
+    </div>
+    <div class="notes-composer">
+      <input id="note-title-input" type="text" placeholder="Short title (optional)" maxlength="120" />
+      <textarea id="note-content-input" rows="3" placeholder="Save a thought, favorite line, or reminder…"></textarea>
+      <div class="notes-composer-footer">
+        <span id="note-location-label" class="muted tiny-text">Attached to this chapter</span>
+        <div class="composer-btns">
+          <button id="btn-note-cancel" class="ghost-btn small hidden" type="button">Cancel</button>
+          <button id="btn-note-save" class="primary-btn small" type="button">Save note</button>
+        </div>
+      </div>
+    </div>
+    <div id="notes-list" class="notes-list"></div>
+  </aside>
+
+  <!-- Floating Audio Player Bar (Sarvam Bulbul) -->
+  <div id="audio-bar" class="audio-bar hidden" role="region" aria-label="Audio narration player">
+    <span id="audio-label" class="audio-label">Narrating…</span>
+    <audio id="audio-element" controls></audio>
+    <button id="btn-audio-close" class="icon-btn tiny" aria-label="Close audio player">✕</button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
