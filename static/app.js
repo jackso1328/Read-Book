@@ -293,6 +293,8 @@ async function init() {
   $("toggle-highlights").checked = state.showHighlights;
   $("toggle-emoji-sparks").checked = state.emojiSparksEnabled;
   updateReadingModeButtons();
+  updateRatioReadout();
+  window.addEventListener("resize", updateRatioReadout, { passive: true });
   populateLanguages();
   bindEvents();
   initNotesDrag();
@@ -426,6 +428,8 @@ function bindEvents() {
   // Pagination & chapter nav
   $("btn-page-prev").addEventListener("click", () => goToPage(state.pageIndex - 1));
   $("btn-page-next").addEventListener("click", () => goToPage(state.pageIndex + 1));
+  if ($("btn-margin-prev")) $("btn-margin-prev").addEventListener("click", () => goToPage(state.pageIndex - 1));
+  if ($("btn-margin-next")) $("btn-margin-next").addEventListener("click", () => goToPage(state.pageIndex + 1));
   $("btn-prev-chapter").addEventListener("click", () => {
     if (state.chapterIndex > 0) loadChapter(state.chapterIndex - 1);
   });
@@ -766,6 +770,22 @@ function updateMoodUI() {
   }
 }
 
+function getActiveRatioLabel() {
+  const w = window.innerWidth;
+  if (w <= 680) return "9:16 · Mobile page";
+  if (w <= 1024) return "4:5 · Tablet folio";
+  return "3:4 · Laptop folio";
+}
+
+function updateRatioReadout() {
+  const el = $("page-ratio-readout");
+  if (el) el.textContent = getActiveRatioLabel();
+  const right = $("folio-footer-right");
+  if (right && state.chapter) {
+    right.textContent = getActiveRatioLabel().split("·")[0].trim();
+  }
+}
+
 function setReadingMode(mode) {
   state.readingMode = mode;
   localStorage.setItem("lr_reading_mode", mode);
@@ -777,17 +797,22 @@ function setReadingMode(mode) {
 function updateReadingModeButtons() {
   $("mode-scroll").classList.toggle("active", state.readingMode === "scroll");
   $("mode-paged").classList.toggle("active", state.readingMode === "paged");
+  $("reader-view").classList.toggle("is-paged", state.readingMode === "paged");
+  const mp = $("btn-margin-prev");
+  const mn = $("btn-margin-next");
+  if (mp) mp.classList.toggle("hidden", state.readingMode !== "paged");
+  if (mn) mn.classList.toggle("hidden", state.readingMode !== "paged");
 }
 
 function paginateParagraphs(paragraphs) {
   const pages = [];
-  const targetChars = 1900;
+  const targetChars = window.innerWidth <= 680 ? 850 : (window.innerWidth <= 1024 ? 1050 : 1250);
   let current = [];
   let charSum = 0;
   paragraphs.forEach((p, idx) => {
     current.push({ text: p, idx });
     charSum += p.length;
-    if (charSum >= targetChars && current.length >= 2) {
+    if (charSum >= targetChars && current.length >= 1) {
       pages.push(current);
       current = [];
       charSum = 0;
@@ -799,20 +824,21 @@ function paginateParagraphs(paragraphs) {
 
 function goToPage(idx) {
   if (idx < 0 || idx >= state.pages.length) return;
+  const dir = idx > state.pageIndex ? "turn-next" : "turn-prev";
   state.pageIndex = idx;
-  renderChapterContent();
+  renderChapterContent(dir);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function renderChapterContent() {
+function renderChapterContent(turnClass = "") {
   const container = $("chapter-content");
   cleanupSparkObserver();
   container.innerHTML = "";
   if (!state.chapter) return;
 
-  container.classList.remove("chapter-swap");
+  container.classList.remove("chapter-swap", "turn-next", "turn-prev");
   void container.offsetWidth;
-  container.classList.add("chapter-swap");
+  container.classList.add(turnClass || "chapter-swap");
 
   const noteParas = new Set(
     state.notes
@@ -824,8 +850,9 @@ function renderChapterContent() {
     ? state.analysis.highlights
     : [];
 
-  // Track which highlights get an emoji spark observer (first occurrence only for grace & restraint)
   const sparkAssigned = new Set();
+  const fLeft = $("folio-footer-left");
+  const fRight = $("folio-footer-right");
 
   let itemsToRender;
   if (state.readingMode === "paged") {
@@ -837,10 +864,16 @@ function renderChapterContent() {
     $("page-indicator").textContent = `Page ${state.pageIndex + 1} of ${state.pages.length}`;
     $("btn-page-prev").disabled = state.pageIndex === 0;
     $("btn-page-next").disabled = state.pageIndex >= state.pages.length - 1;
+    if ($("btn-margin-prev")) $("btn-margin-prev").disabled = state.pageIndex === 0;
+    if ($("btn-margin-next")) $("btn-margin-next").disabled = state.pageIndex >= state.pages.length - 1;
+    if (fLeft) fLeft.textContent = `p. ${state.pageIndex + 1} / ${state.pages.length}`;
+    if (fRight) fRight.textContent = getActiveRatioLabel().split("·")[0].trim();
   } else {
     container.classList.add("is-chapter-start");
     $("pagination-bar").classList.add("hidden");
     itemsToRender = state.chapter.paragraphs.map((text, idx) => ({ text, idx }));
+    if (fLeft) fLeft.textContent = `Ch. ${toRoman(state.chapterIndex + 1)}`;
+    if (fRight) fRight.textContent = getActiveRatioLabel().split("·")[0].trim();
   }
 
   itemsToRender.forEach(({ text, idx }) => {
