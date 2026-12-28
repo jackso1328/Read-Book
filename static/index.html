@@ -178,10 +178,12 @@
       </div>
     </div>
 
-    <!-- Tactile Elevated Parchment Book Folio -->
-    <div class="book-folio-wrap">
+    <!-- Tactile Elevated Parchment Book Folio (3:4 Laptop / 4:5 Tablet / 9:16 Mobile) -->
+    <div class="book-folio-wrap" id="book-folio-wrap">
       <div class="folio-edge edge-left" aria-hidden="true"></div>
       <div class="folio-edge edge-right" aria-hidden="true"></div>
+      <button id="btn-margin-prev" class="margin-page-btn left hidden" type="button" aria-label="Previous page" title="Previous page">‹</button>
+      <button id="btn-margin-next" class="margin-page-btn right hidden" type="button" aria-label="Next page" title="Next page">›</button>
 
       <article id="reading-article" class="book-folio">
         <!-- Running Folio Header (like a printed literary edition) -->
@@ -286,7 +288,9 @@
         </nav>
 
         <div class="folio-footer" aria-hidden="true">
-          <span>❦</span>
+          <span id="folio-footer-left" class="folio-footer-meta"></span>
+          <span class="folio-ornament">❦</span>
+          <span id="folio-footer-right" class="folio-footer-meta"></span>
         </div>
       </article>
     </div>
@@ -367,6 +371,10 @@
         <option value="adventure">Map-Room Amber</option>
         <option value="tense">Restrained Dusk</option>
       </select>
+    </div>
+    <div class="setting-row">
+      <label>Page proportion</label>
+      <div id="page-ratio-readout" class="ratio-readout">3:4 · Laptop folio</div>
     </div>
     <div class="setting-row toggle-row">
       <label for="toggle-highlights">Show story highlights</label>
