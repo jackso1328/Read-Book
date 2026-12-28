@@ -22,7 +22,7 @@ const state = {
   fontSize: parseInt(localStorage.getItem("lr_font_size") || "19", 10),
   themeOverride: localStorage.getItem("lr_theme_override") || "auto",
   readingMode: localStorage.getItem("lr_reading_mode") || "scroll",
-  showHighlights: localStorage.getItem("lr_show_highlights") !== "false",
+  showHighlights: true,
   emojiSparksEnabled: localStorage.getItem("lr_emoji_sparks") !== "false",
 
   book: null,
@@ -290,7 +290,6 @@ function setupHighlightSparkObserver(container) {
 async function init() {
   applyFontSize(state.fontSize);
   $("theme-select").value = state.themeOverride;
-  $("toggle-highlights").checked = state.showHighlights;
   $("toggle-emoji-sparks").checked = state.emojiSparksEnabled;
   updateReadingModeButtons();
   updateRatioReadout();
@@ -367,7 +366,7 @@ function bindEvents() {
     state.bannerDismissed = true;
     $("recap-banner").classList.add("hidden");
   });
-  $("btn-analyze").addEventListener("click", () => analyzeCurrentChapter(false));
+  $("btn-analyze").addEventListener("click", () => analyzeCurrentChapter(true));
   const replayBtn = $("btn-replay-sparks");
   if (replayBtn) replayBtn.addEventListener("click", replayVisibleSparks);
   $("btn-keepsakes-drawer").addEventListener("click", openKeepsakesDrawer);
@@ -405,11 +404,6 @@ function bindEvents() {
     state.themeOverride = e.target.value;
     localStorage.setItem("lr_theme_override", state.themeOverride);
     applyTheme(state.analysis ? state.analysis.theme : "classic", state.analysis ? state.analysis.mood_label : "");
-  });
-  $("toggle-highlights").addEventListener("change", (e) => {
-    state.showHighlights = e.target.checked;
-    localStorage.setItem("lr_show_highlights", String(state.showHighlights));
-    renderChapterContent();
   });
   $("toggle-emoji-sparks").addEventListener("change", (e) => {
     state.emojiSparksEnabled = e.target.checked;
@@ -752,6 +746,13 @@ async function loadChapter(chapterIndex) {
     window.scrollTo({ top: 0, behavior: "smooth" });
     updateNoteLocationLabel();
     await saveProgress(false);
+
+    // Highlighting is mandatory: automatically analyze each chapter on entry if not cached
+    if (!state.analysis) {
+      analyzeCurrentChapter(false);
+    } else {
+      updateAnalyzeIndicator("ready");
+    }
   } catch (err) {
     showToast(`Failed to load chapter: ${err.message}`);
   }
@@ -828,6 +829,13 @@ function goToPage(idx) {
   state.pageIndex = idx;
   renderChapterContent(dir);
   window.scrollTo({ top: 0, behavior: "smooth" });
+
+  // Mandatory highlighting: ensure analysis runs on page turn if missing, and spark visible highlights
+  if (!state.analysis) {
+    analyzeCurrentChapter(false);
+  } else if (state.emojiSparksEnabled) {
+    setTimeout(() => replayVisibleSparks(), 380);
+  }
 }
 
 function renderChapterContent(turnClass = "") {
@@ -846,7 +854,7 @@ function renderChapterContent(turnClass = "") {
       .map((n) => n.paragraph_index)
   );
 
-  const highlights = state.showHighlights && state.analysis && Array.isArray(state.analysis.highlights)
+  const highlights = state.analysis && Array.isArray(state.analysis.highlights)
     ? state.analysis.highlights
     : [];
 
@@ -984,34 +992,49 @@ function openHighlightTooltip(item, anchorEl) {
 
 // ==================== AI ANALYSIS & HIGHLIGHTS ====================
 
+let activeAnalysisToken = 0;
+
+function updateAnalyzeIndicator(status) {
+  const btn = $("btn-analyze");
+  if (!btn) return;
+  if (status === "loading") {
+    btn.disabled = true;
+    btn.innerHTML = `<span aria-hidden="true">✦</span> <span class="btn-text">Highlighting…</span>`;
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = `<span aria-hidden="true">✦</span> <span class="btn-text">Highlighted</span>`;
+  }
+}
+
 async function analyzeCurrentChapter(forceRefresh = false) {
   if (!state.book || !state.chapter) return;
-  const btn = $("btn-analyze");
-  const prevHTML = btn.innerHTML;
-  btn.disabled = true;
-  btn.textContent = "Illuminating…";
+  const token = ++activeAnalysisToken;
+  const targetChapter = state.chapterIndex;
+  updateAnalyzeIndicator("loading");
   try {
     const data = await apiFetch(
-      `/api/books/${state.book.id}/chapters/${state.chapterIndex}/analyze?force_refresh=${forceRefresh}`,
+      `/api/books/${state.book.id}/chapters/${targetChapter}/analyze?force_refresh=${forceRefresh}`,
       { method: "POST" }
     );
+    // Ignore stale response if the reader already navigated to another chapter
+    if (token !== activeAnalysisToken || state.chapterIndex !== targetChapter) return;
     state.analysis = data.analysis;
     state.showHighlights = true;
-    $("toggle-highlights").checked = true;
     sparkCooldowns.clear();
     updateMoodUI();
     renderChapterContent();
 
     if (state.analysis.source === "fallback") {
       showToast("Showing offline highlights while Sarvam AI is unavailable.");
-    } else {
-      showToast(`Illuminated ${state.analysis.highlights.length} moments · ${state.analysis.mood_label}`);
     }
   } catch (err) {
-    showToast(`Could not illuminate chapter: ${err.message}`);
+    if (token === activeAnalysisToken) {
+      showToast(`Could not highlight chapter: ${err.message}`);
+    }
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = prevHTML;
+    if (token === activeAnalysisToken) {
+      updateAnalyzeIndicator("ready");
+    }
   }
 }
 
